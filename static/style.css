@@ -138,7 +138,7 @@ button:focus-visible {
   border-color: var(--encre-clair);
 }
 
-/* Action de retrait : « J'abandonne », « Effacer l'historique ». */
+/* Action de retrait : « J'abandonne », « Revenir »,  « Effacer l'historique ». */
 .discret {
   background: none;
   border-color: transparent;
