@@ -104,7 +104,7 @@ def tour():
     # On reconstruit la conversation au format attendu par OpenRouter : les
     # questions du modèle ont le rôle "assistant", les réponses de l'utilisateur
     # le rôle "user" (ces noms de rôles sont imposés par l'API).
-    messages = [{"role": "system", "content": PROMPT_SYSTEME}]
+    messages = [{"role": "system", "content": PROMPT_SYSTEME}] 
     for echange in historique:
         messages.append({"role": "assistant", "content": echange["question"]})
         messages.append({"role": "user", "content": echange["reponse"]})
@@ -118,6 +118,7 @@ def tour():
     # Le modèle répond sur une seule ligne, préfixée par « QUESTION: » ou
     # « DEVINETTE: » (imposé par le prompt système). On renvoie ça en JSON.
     # L'API renvoie toujours la réponse dans choices[0] et on prend le contenu de la réponse nettoyé avec strip()
+    # .upper() met le texte en majuscules (le modèle pourrais écrire Devinette: ou devinette:) pour que le test fonctionne dans tout les cas
     texte = reponse.choices[0].message.content.strip()
     if texte.upper().startswith("DEVINETTE:"):
         return jsonify(type="devinette", texte=texte[10:].strip())
@@ -152,6 +153,8 @@ def enregistrer_partie():
 @app.get("/api/historique")
 def lire_historique():
     co = connexion()
+    # id DESC permet de trié par id décroissant, la plus récente vient en premier.
+    # .fetchall() récupère toutes les lignes trouvées sous forme de liste.
     lignes = co.execute(
         "SELECT date, trouve, reponse, coups FROM parties ORDER BY id DESC"
     ).fetchall()

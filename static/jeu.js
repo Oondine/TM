@@ -13,6 +13,7 @@ const boutonsReponse = document.getElementById("reponses");
 const boutonsDevinette = document.getElementById("devinette");
 const boutonDepart = document.getElementById("depart");
 const boutonAbandon = document.getElementById("abandon");
+const boutonRetour = document.getElementById("retour");
 const journal = document.getElementById("journal");
 const listeHistorique = document.getElementById("historique");
 
@@ -22,6 +23,7 @@ function cacherBoutons() {
   boutonsDevinette.hidden = true;
   boutonDepart.hidden = true;
   boutonAbandon.hidden = true;
+  boutonRetour.hidden = true;
 }
 
 // Démarre (ou relance) une partie.
@@ -32,10 +34,12 @@ function nouvellePartie() {
 
 // Joue un tour : envoie l'historique au serveur et affiche sa réponse.
 async function tourSuivant() {
+  // Préparer l'écran
   cacherBoutons();
   etiquette.textContent = "";
   scene.textContent = "Je réfléchis…";
 
+  // Envoyer la requête
   const r = await fetch("/api/tour", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
@@ -60,8 +64,9 @@ async function tourSuivant() {
     scene.textContent = donnees.texte;
     boutonsReponse.hidden = false;
   }
-  // L'abandon reste possible à tout moment de la partie.
+  // L'abandon et le retour en arrière reste possible à tout moment de la partie.
   boutonAbandon.hidden = false;
+  boutonRetour.hidden = false;
 }
 
 // Nombre de coups joués : chaque entrée d'historique correspond à un coup
@@ -108,11 +113,27 @@ function abandonner() {
   enregistrerPartie(false, reponse);
 }
 
+// L'utilisateur revient en arrière dans ses réponses
+function revenir() {
+  if (historique.length === 0) {
+    return;
+  }
+
+  const echangePrecedent = historique.pop();
+  cacherBoutons();
+  questionEnCours = echangePrecedent.question;
+  etiquette.textContent = "Question " + nombreDeCoups();
+  scene.textContent = echangePrecedent.question;
+  boutonsReponse.hidden = false;
+  boutonAbandon.hidden = false;
+  boutonRetour.hidden = false;
+}
+
 // Devinette refusée : on le signale au modèle et on continue à jouer.
 function refuser() {
   historique.push({
     question: "Ma devinette : " + devinetteEnCours,
-    reponse: 'Non, ce n\'est pas "' + devinetteEnCours + '". Reprends une question discriminante.',
+    reponse: "Non, ce n'est pas : " + devinetteEnCours,
   });
   tourSuivant();
 }
@@ -130,11 +151,14 @@ function morceau(classe, texte) {
 
 // Récupère l'historique en base et l'affiche sous forme de liste.
 async function chargerHistorique() {
+  // Demander les parties au serveur
   const r = await fetch("/api/historique");
   const parties = await r.json();
 
+  // Vider la liste afffichée
   listeHistorique.textContent = ""; // on repart d'une liste vide
 
+  // Le cas de la liste vide
   if (parties.length === 0) {
     const vide = document.createElement("li");
     vide.className = "vide";
@@ -143,6 +167,7 @@ async function chargerHistorique() {
     return;
   }
 
+  // Une ligne par partie
   for (const partie of parties) {
     // Une ligne = quatre morceaux, pour pouvoir les habiller séparément en CSS.
     const ligne = document.createElement("li");
